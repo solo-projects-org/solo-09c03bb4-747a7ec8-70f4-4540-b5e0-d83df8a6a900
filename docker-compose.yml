@@ -1,0 +1,11 @@
+services:
+  beam-quota:
+    build: .
+    image: beam-quota:latest
+    container_name: beam-quota
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

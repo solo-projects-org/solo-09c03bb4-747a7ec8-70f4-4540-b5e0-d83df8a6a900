@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>混批语义码束搜索 · 预占配额解码台</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <h1>混批语义码束搜索 · 预占配额解码台</h1>
+  <p class="sub">逐位全表 <code>log-softmax(hWᵀ/τ)</code> 累加对数概率 · <code>h ← ½h + W[x]</code> · 实时避开售罄/下架前缀 · 同分小码先</p>
+</header>
+
+<main>
+<section class="card">
+  <h2>① 解码配置（重置）</h2>
+  <div class="grid4">
+    <label>L 码长 [1,8]<input id="cfg-L" type="number" min="1" max="8" value="2"></label>
+    <label>V 词表 (码 0..V-1)<input id="cfg-V" type="number" min="2" value="3"></label>
+    <label>D 语义维度<input id="cfg-D" type="number" min="1" value="1"></label>
+    <label>τ 正温度<input id="cfg-tau" type="number" step="any" min="1e-300" value="1"></label>
+  </div>
+  <label class="block">W[V][D] 有限实数矩阵（每行 D 个数，逗号/空白分隔，行用分号或换行）
+    <textarea id="cfg-W" rows="3">2
+1
+-3</textarea>
+  </label>
+  <div class="row">
+    <button id="btn-reset" class="primary">重置配置</button>
+    <button id="btn-demo">载入题面算例 (L=2,τ=1,W=[[2],[1],[-3]])</button>
+    <span id="cfg-status" class="status"></span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>② 上架商品 / 下架 / 配额</h2>
+  <div class="grid4">
+    <label>上架唯一号<input id="p-sku" placeholder="a"></label>
+    <label>L 位码 (0..V-1, 逗号分隔)<input id="p-code" placeholder="0,2"></label>
+    <label>正整数配额<input id="p-quota" type="number" min="1" value="1"></label>
+    <div class="row-end"><button id="btn-add" class="primary">上架</button></div>
+  </div>
+  <table id="prod-table">
+    <thead><tr><th>唯一号</th><th>码</th><th>配额</th><th>已锁</th><th>余量</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="row">
+    <input id="adj-sku" placeholder="唯一号" class="small">
+    <input id="adj-quota" type="number" min="1" placeholder="新配额" class="small">
+    <button id="btn-adjust">调整在架配额</button>
+    <button id="btn-refresh">刷新</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>③ 批解码（0/1 掩码 · 单号 · q）</h2>
+  <p class="hint">批内每行一条：单号、mask(D 个 0/1)、q(D 个有限数)；全 0 掩码行自动略去。默认 q 为全 1。</p>
+  <div class="grid4">
+    <label>K（正整数，试算前 K 条 / 提交锁首选 1 额）<input id="beam-K" type="number" min="1" value="1"></label>
+  </div>
+  <table id="batch-table">
+    <thead><tr><th>单号</th><th>mask (D 位 0/1)</th><th>q (D 个有限数)</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="row">
+    <button id="btn-row-add">加一行</button>
+    <button id="btn-trial" class="primary">试算（只读，前 K 条）</button>
+    <button id="btn-commit" class="danger">按单号序锁首选 1 额建单</button>
+  </div>
+  <pre id="decode-out" class="out"></pre>
+</section>
+
+<section class="card">
+  <h2>④ 订单与释单</h2>
+  <table id="order-table">
+    <thead><tr><th>单号</th><th>明细 (sku × 额)</th><th>操作</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="row">
+    <input id="rel-oid" placeholder="单号" class="small">
+    <button id="btn-release">释单（余量返还；下架品不复活）</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>⑤ 数值不变性自检</h2>
+  <p class="hint">拆合换序、改 0 掩或 q,W 同乘 c、τ 乘 c²（1e-150..1e150），解码分差应 ≤ 1e-9。</p>
+  <div class="row">
+    <label>c = <input id="scale-c" type="number" value="1e100" class="small"></label>
+    <button id="btn-scale-check">跑缩放不变性自检</button>
+  </div>
+  <pre id="check-out" class="out"></pre>
+</section>
+</main>
+
+<footer>纯 Python 标准库后端 · 无第三方依赖 · Docker Compose 启动：<code>docker compose up --build</code></footer>
+<script src="/app.js"></script>
+</body>
+</html>
